@@ -1,0 +1,137 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DAYLY – Take control of your day</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080e1c;color:#f5f7ff;font-family:Arial,sans-serif;padding:22px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px}
+.logo{font-size:27px;font-weight:900;letter-spacing:2px;color:#42a5ff}
+button{border:0;border-radius:10px;padding:12px 16px;background:#2588f5;color:white;font-weight:bold;cursor:pointer}
+select,input{background:#17243a;color:white;border:1px solid #293b58;border-radius:9px;padding:12px}
+h1{font-size:29px;margin-bottom:5px}
+.sub{color:#8e9db5;margin-bottom:25px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:20px 0}
+.card{background:#111c30;border:1px solid #24334d;border-radius:15px;padding:18px}
+.number{font-size:28px;font-weight:bold;color:#49a5ff;margin-top:8px}
+section{margin-top:24px}
+h2{font-size:19px}
+.taskform{display:flex;gap:8px;flex-wrap:wrap}
+.taskform input{flex:1;min-width:130px}
+.task{display:flex;align-items:center;gap:10px;background:#142139;padding:13px;border-radius:10px;margin:9px 0}
+.task span{flex:1;overflow-wrap:anywhere}
+.task.done span{text-decoration:line-through;color:#8190a8}
+.task small{color:#58aaff}
+.delete{background:#29364b;padding:8px 10px}
+.progress{height:9px;background:#26344c;border-radius:20px;overflow:hidden;margin-top:12px}
+.bar{height:100%;width:0;background:#36a0ff}
+footer{color:#71819b;text-align:center;margin:35px 0 15px;font-size:12px}
+@media(min-width:650px){body{max-width:850px;margin:auto}.stats{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">DAYLY.</div>
+<select id="lang" onchange="render()">
+<option value="fr">FR</option>
+<option value="en">EN</option>
+</select>
+</header>
+
+<h1 id="welcome">Organise ta journée.</h1>
+<p class="sub" id="subtitle">Chaque jour est une nouvelle opportunité.</p>
+
+<div class="stats">
+<div class="card"><div id="labelTasks">Tâches terminées</div><div class="number" id="completed">0</div></div>
+<div class="card"><div id="labelTotal">Total des tâches</div><div class="number" id="total">0</div></div>
+<div class="card"><div id="labelProgress">Progression</div><div class="number" id="percent">0%</div><div class="progress"><div class="bar" id="bar"></div></div></div>
+</div>
+
+<section>
+<h2 id="taskTitle">Mes tâches</h2>
+<div class="taskform">
+<input id="newTask" placeholder="Ajouter une tâche...">
+<select id="priority">
+<option value="Haute">Haute</option>
+<option value="Moyenne" selected>Moyenne</option>
+<option value="Basse">Basse</option>
+</select>
+<button onclick="addTask()" id="add">Ajouter +</button>
+</div>
+<div id="tasks"></div>
+</section>
+
+<section class="card">
+<h2 id="calendarTitle">Mon organisation</h2>
+<p id="today"></p>
+<p id="tip">Un petit pas chaque jour fait la différence.</p>
+</section>
+
+<footer>DAYLY · TAKE CONTROL OF YOUR DAY.</footer>
+
+<script>
+let tasks=JSON.parse(localStorage.getItem("dayly_tasks")||"[]");
+const translations={
+fr:{welcome:"Organise ta journée.",subtitle:"Chaque jour est une nouvelle opportunité.",completed:"Tâches terminées",total:"Total des tâches",progress:"Progression",tasks:"Mes tâches",placeholder:"Ajouter une tâche...",add:"Ajouter +",calendar:"Mon organisation",tip:"Un petit pas chaque jour fait la différence.",empty:"Aucune tâche pour le moment.",delete:"Supprimer",high:"Haute",medium:"Moyenne",low:"Basse"},
+en:{welcome:"Organise your day.",subtitle:"Every day is a new opportunity.",completed:"Completed tasks",total:"Total tasks",progress:"Progress",tasks:"My tasks",placeholder:"Add a task...",add:"Add +",calendar:"My organisation",tip:"Small steps every day make a difference.",empty:"No tasks yet.",delete:"Delete",high:"High",medium:"Medium",low:"Low"}
+};
+function render(){
+let l=document.getElementById("lang").value;
+let t=translations[l];
+welcome.textContent=t.welcome;
+subtitle.textContent=t.subtitle;
+labelTasks.textContent=t.completed;
+labelTotal.textContent=t.total;
+labelProgress.textContent=t.progress;
+taskTitle.textContent=t.tasks;
+newTask.placeholder=t.placeholder;
+add.textContent=t.add;
+calendarTitle.textContent=t.calendar;
+tip.textContent=t.tip;
+today.textContent=new Date().toLocaleDateString(l==="fr"?"fr-BE":"en-GB",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+tasksDiv=document.getElementById("tasks");
+tasksDiv.innerHTML="";
+if(tasks.length===0)tasksDiv.innerHTML="<p style='color:#8190a8'>"+t.empty+"</p>";
+tasks.forEach((task,i)=>{
+let div=document.createElement("div");
+div.className="task"+(task.done?" done":"");
+let check=document.createElement("input");
+check.type="checkbox";check.checked=task.done;
+check.onchange=()=>{tasks[i].done=check.checked;save()};
+let name=document.createElement("span");name.textContent=task.name;
+let priority=document.createElement("small");
+priority.textContent=task.priority;
+let del=document.createElement("button");
+del.className="delete";del.textContent="×";
+del.setAttribute("aria-label",t.delete);
+del.onclick=()=>{tasks.splice(i,1);save()};
+div.append(check,name,priority,del);
+tasksDiv.appendChild(div);
+});
+let done=tasks.filter(x=>x.done).length;
+let p=tasks.length?Math.round(done/tasks.length*100):0;
+completed.textContent=done;
+total.textContent=tasks.length;
+percent.textContent=p+"%";
+bar.style.width=p+"%";
+}
+function addTask(){
+let field=document.getElementById("newTask");
+let name=field.value.trim();
+if(!name)return;
+tasks.push({name,priority:priority.value,done:false});
+field.value="";
+save();
+}
+function save(){
+localStorage.setItem("dayly_tasks",JSON.stringify(tasks));
+render();
+}
+newTask.addEventListener("keydown",e=>{if(e.key==="Enter")addTask()});
+render();
+</script>
+</body>
+</html>
